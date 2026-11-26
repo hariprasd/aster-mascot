@@ -20,8 +20,14 @@ export interface AsterStroke {
   width: number;
 }
 
+export interface PlayOptions {
+  /** Replay the emote from the start even if it is already playing. Default false. */
+  restart?: boolean;
+}
+
 export interface Aster {
-  play(name: EmoteName): void;
+  /** Switch emote. No-op if already playing unless `restart`. Returns true if it changed or restarted. */
+  play(name: EmoteName, opts?: PlayOptions): boolean;
   readonly emote: EmoteName;
   speed: number;
   rounded: boolean;
@@ -37,6 +43,20 @@ export interface Aster {
 export declare function createAster(opts?: AsterOptions): Aster;
 export declare const EMOTES: Record<EmoteName, unknown>;
 export declare const EMOTE_NAMES: EmoteName[];
+/** Short human wording for each emote, used in accessible names and announcements. */
+export declare const EMOTE_LABELS: Record<EmoteName, string>;
+
+export type AgentState =
+  | 'idle' | 'greeting' | 'listening' | 'thinking' | 'tool' | 'working' | 'streaming'
+  | 'waiting' | 'approved' | 'denied' | 'interrupted' | 'done' | 'error' | 'cancelled' | 'offline';
+/** Suggested emote for each common agent state. */
+export declare const AGENT_STATES: Record<AgentState, EmoteName>;
+/** Map an agent state (or emote name) to an emote; unknown states give `fallback` ("idle"). */
+export declare function emoteFor(
+  state: string,
+  map?: Record<string, EmoteName>,
+  fallback?: EmoteName,
+): EmoteName;
 /** Square viewBox string to render paths() into. */
 export declare const VIEWBOX: string;
 /** Base stroke width in VIEWBOX units. */
@@ -61,13 +81,16 @@ export interface FaviconOptions {
   rounded?: boolean;
   /** Time multiplier. Default 1. */
   speed?: number;
-  /** Stop drawing while the tab is hidden. Default false. */
+  /**
+   * Stop drawing while the tab is hidden. Default false, so the tab keeps
+   * showing agent state in the background (at about one frame a second).
+   */
   pauseWhenHidden?: boolean;
 }
 
 export interface FaviconController {
-  /** Switch emote. Restarts it if it is already playing. */
-  play(name: EmoteName): void;
+  /** Switch emote. No-op if already playing unless `restart`. */
+  play(name: EmoteName, opts?: PlayOptions): void;
   /** Change options on the fly. */
   set(opts: FaviconOptions): void;
   /** Resume after stop(). */
@@ -82,7 +105,8 @@ export interface FaviconController {
 export declare function animateFavicon(opts?: FaviconOptions): FaviconController;
 
 export declare class AsterMascot extends HTMLElement {
-  play(name: EmoteName): void;
+  /** Switch emote. No-op if already playing unless `restart`. */
+  play(name: EmoteName, opts?: PlayOptions): void;
   emote: EmoteName;
   speed: number;
   rounded: boolean;

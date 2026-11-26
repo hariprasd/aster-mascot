@@ -10,20 +10,24 @@
  *   speed    time multiplier (default 1)
  *   rounded  round stroke ends (default); rounded="false" for flat ends
  *   paused   boolean — freeze animation
- *   label    accessible name (default "Aster")
+ *   label    accessible name (default "Aster"); the current emote is appended,
+ *            e.g. "Aster, thinking"
+ *   announce boolean — also announce emote changes to screen readers
+ *            through a polite live region
  *
  * Methods / properties
- *   el.play(name)   switch emote (restarts if same)
+ *   el.play(name)   switch emote; no-op if it is already playing
+ *   el.play(name, { restart: true })   replay it from the start
  *   el.emote, el.speed, el.rounded, el.paused
  *
  * Events
- *   "aster-emote"   detail: { emote } — fired whenever the emote changes
+ *   "aster-emote"   detail: { emote } — fired when the emote changes or restarts
  *
  * Respects prefers-reduced-motion (looping motion stops; transitions stay
  * gentle) and pauses itself while off-screen. All instances share one
  * requestAnimationFrame loop.
  */
-import { createAster, EMOTES, VIEWBOX } from './core.js';
+import { createAster, EMOTES, EMOTE_LABELS, VIEWBOX } from './core.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -58,13 +62,17 @@ const STYLE = `
   :host([hidden]) { display: none; }
   svg { width: 100%; height: 100%; overflow: visible; display: block; }
   path { fill: none; stroke: var(--aster-color, currentColor); stroke-linejoin: round; }
+  .sr {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
 `;
 
 // safe to import during server-side rendering, where HTMLElement doesn't exist
 const Base = typeof HTMLElement !== 'undefined' ? HTMLElement : class {};
 
 export class AsterMascot extends Base {
-  static observedAttributes = ['emote', 'size', 'color', 'speed', 'rounded', 'paused', 'label'];
+  static observedAttributes = ['emote', 'size', 'color', 'speed', 'rounded', 'paused', 'label', 'announce'];
 
   constructor() {
     super();
@@ -85,7 +93,15 @@ export class AsterMascot extends Base {
       svg.appendChild(p);
       return p;
     });
-    root.append(style, svg);
+    // polite live region; only filled when the `announce` attribute is set
+    const live = document.createElement('span');
+    live.className = 'sr';
+    live.setAttribute('role', 'status');
+    live.setAttribute('aria-live', 'polite');
+    live.setAttribute('aria-atomic', 'true');
+    this._live = live;
+    this._spoken = '';
+    root.append(style, svg, live);
 
     this._onReduce = e => { this._engine.still = e.matches; };
   }
@@ -100,11 +116,14 @@ export class AsterMascot extends Base {
       });
       this._io.observe(this);
     }
+    this._spoken = this._engine.emote;   // don't announce the starting emote
+    this._describe();
     this._render();
     this._sync();
   }
 
   disconnectedCallback() {
+    clearTimeout(this._sayTimer);
     this._connected = false;
     reduceMQ?.removeEventListener?.('change', this._onReduce);
     this._io?.disconnect();
@@ -136,14 +155,20 @@ export class AsterMascot extends Base {
         this._sync();
         break;
       case 'label':
-        this._svg.setAttribute('aria-label', val || 'Aster');
+        this._describe();
+        break;
+      case 'announce':
+        if (val == null) { clearTimeout(this._sayTimer); this._live.textContent = ''; }
         break;
     }
   }
 
-  /** Switch emote. Restarts it if it is already playing. */
-  play(name) {
-    this._play(name);
+  /**
+   * Switch emote. Does nothing if it is already playing, so it is safe to call
+   * on every agent event. Pass { restart: true } to replay it from the start.
+   */
+  play(name, opts) {
+    this._play(name, opts);
     if (this.getAttribute('emote') !== name) {
       this._quiet = true;
       this.setAttribute('emote', name);
@@ -151,10 +176,33 @@ export class AsterMascot extends Base {
     }
   }
 
-  _play(name) {
+  _play(name, opts) {
     if (this._quiet) return;
-    this._engine.play(name);
+    if (!this._engine.play(name, opts)) return;
+    this._describe();
+    this._announce();
     this.dispatchEvent(new CustomEvent('aster-emote', { detail: { emote: name }, bubbles: true }));
+  }
+
+  _text() {
+    const label = this.getAttribute('label') || 'Aster';
+    return `${label}, ${EMOTE_LABELS[this._engine.emote] || this._engine.emote}`;
+  }
+
+  _describe() {
+    this._svg.setAttribute('aria-label', this._text());
+  }
+
+  // Debounced, so a burst of emote changes is announced once, with the last one.
+  _announce() {
+    if (!this.hasAttribute('announce') || !this._connected) return;
+    clearTimeout(this._sayTimer);
+    this._sayTimer = setTimeout(() => {
+      const emote = this._engine.emote;
+      if (emote === this._spoken) return;
+      this._spoken = emote;
+      this._live.textContent = this._text();
+    }, 600);
   }
 
   get emote() { return this._engine.emote; }

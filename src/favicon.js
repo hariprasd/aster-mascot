@@ -26,7 +26,10 @@ const [VX, VY, VW] = VIEWBOX.split(' ').map(Number);
  * @param {number}  [opts.padding=0.02]    inset around Aster, 0–0.3 of size
  * @param {boolean} [opts.rounded=true]
  * @param {number}  [opts.speed=1]
- * @param {boolean} [opts.pauseWhenHidden=false] stop drawing while the tab is hidden
+ * @param {boolean} [opts.pauseWhenHidden=false] stop drawing while the tab is hidden.
+ *   Off by default so the tab keeps showing agent state while the user is
+ *   elsewhere; turn it on to save a little battery (background timers already
+ *   run at most about once a second).
  */
 export function animateFavicon(opts = {}) {
   if (typeof document === 'undefined') {
@@ -130,8 +133,8 @@ export function animateFavicon(opts = {}) {
   start();
 
   return {
-    /** Switch emote. Restarts it if it is already playing. */
-    play(name) { engine.play(name); if (!timer) start(); },
+    /** Switch emote. No-op if it is already playing; { restart: true } replays it. */
+    play(name, opts) { engine.play(name, opts); if (!timer) start(); },
     /** Update options on the fly: emote, fps, size, color, background, radius, padding, rounded, speed. */
     set(next = {}) {
       Object.assign(o, next);

@@ -204,7 +204,10 @@
   <h3>Install</h3>
 <pre><code>npm install aster-mascot</code></pre>
   <p>Or straight from a CDN, no build step:</p>
-<pre><code>&lt;script type="module" src="https://cdn.jsdelivr.net/npm/aster-mascot"&gt;&lt;/script&gt;</code></pre>
+<pre><code>&lt;script type="module" src="https://cdn.jsdelivr.net/npm/aster-mascot@0.3"&gt;&lt;/script&gt;</code></pre>
+
+  <p>Pin the version as above. While Aster is 0.x, a minor release can change behaviour, and an unpinned URL follows whatever is latest.</p>
+  <p>Size, gzipped (unminified source): <code>/core</code> 6.3 KB · element 9.0 KB · <code>/favicon</code> 8.6 KB · everything 11.2 KB.</p>
 
   <h3>Use</h3>
 <pre><code>&lt;aster-mascot emote="thinking" size="64"&gt;&lt;/aster-mascot&gt;
@@ -225,7 +228,8 @@ aster.addEventListener('aster-emote', e =&gt; console.log(e.detail.emote));</cod
     <tr><td><code>speed</code></td><td><code>1</code></td><td>Time multiplier.</td></tr>
     <tr><td><code>rounded</code></td><td>on</td><td>Round stroke ends. <code>rounded="false"</code> for flat ends, like the original art.</td></tr>
     <tr><td><code>paused</code></td><td>off</td><td>Freeze the animation.</td></tr>
-    <tr><td><code>label</code></td><td><code>Aster</code></td><td>Accessible name.</td></tr>
+    <tr><td><code>label</code></td><td><code>Aster</code></td><td>Accessible name. The emote is appended, e.g. “Aster, thinking”.</td></tr>
+    <tr><td><code>announce</code></td><td>off</td><td>Announce emote changes to screen readers through a polite live region.</td></tr>
   </table>
   </div>
 
@@ -235,9 +239,43 @@ aster.addEventListener('aster-emote', e =&gt; console.log(e.detail.emote));</cod
 
   <h3>Methods and events</h3>
   <ul>
-    <li><code>el.play(name)</code> — switch emote; restarts it if it's already playing.</li>
+    <li><code>el.play(name)</code> — switch emote. Does nothing if that emote is already playing, so it's safe to call on every agent event or token.</li>
+    <li><code>el.play(name, { restart: true })</code> — replay the current emote from the start.</li>
     <li><code>el.emote</code>, <code>el.speed</code>, <code>el.rounded</code>, <code>el.paused</code> — read or set.</li>
-    <li><code>aster-emote</code> event — fires on every change, with <code>detail.emote</code>.</li>
+    <li><code>aster-emote</code> event — fires when the emote changes or restarts, with <code>detail.emote</code>.</li>
+  </ul>
+
+  <h3>Agents</h3>
+  <p>Map your agent's states to emotes with <code>emoteFor()</code>. Call it as often as you like: repeated calls with the same emote are ignored.</p>
+<pre><code>import { emoteFor } from 'aster-mascot';
+
+agent.on('state', state =&gt; aster.play(emoteFor(state)));</code></pre>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Agent state</th><th>Emote</th><th>When</th></tr>
+    <tr><td><code>idle</code></td><td><code>idle</code></td><td>Nothing happening.</td></tr>
+    <tr><td><code>greeting</code></td><td><code>wave</code></td><td>Session start, first message.</td></tr>
+    <tr><td><code>listening</code></td><td><code>listening</code></td><td>User is typing or speaking.</td></tr>
+    <tr><td><code>thinking</code></td><td><code>thinking</code></td><td>Model is reasoning, before output.</td></tr>
+    <tr><td><code>tool</code></td><td><code>working</code></td><td>Running a tool call.</td></tr>
+    <tr><td><code>working</code></td><td><code>working</code></td><td>Long task in progress.</td></tr>
+    <tr><td><code>streaming</code></td><td><code>speaking</code></td><td>Writing a reply.</td></tr>
+    <tr><td><code>waiting</code></td><td><code>listening</code></td><td>Blocked on the user: approval, question.</td></tr>
+    <tr><td><code>approved</code> / <code>denied</code></td><td><code>yes</code> / <code>no</code></td><td></td></tr>
+    <tr><td><code>interrupted</code></td><td><code>surprised</code></td><td></td></tr>
+    <tr><td><code>done</code></td><td><code>success</code></td><td>Task finished.</td></tr>
+    <tr><td><code>error</code></td><td><code>error</code></td><td>Task failed.</td></tr>
+    <tr><td><code>cancelled</code></td><td><code>sad</code></td><td></td></tr>
+    <tr><td><code>offline</code></td><td><code>sleep</code></td><td>Disconnected, rate-limited, timed out.</td></tr>
+  </table>
+  </div>
+  <p>Emote names pass through unchanged, unknown states fall back to <code>idle</code>, and <code>emoteFor(state, { ...AGENT_STATES, waiting: 'wave' })</code> overrides the map.</p>
+
+  <h3>Accessibility</h3>
+  <ul>
+    <li>The SVG has <code>role="img"</code> and an accessible name that includes the emote, e.g. “Aster, thinking”.</li>
+    <li>Add <code>announce</code> to speak changes through a polite live region. Changes are debounced (600&nbsp;ms), so a burst of states is read once. Use it on the one mascot that shows agent state.</li>
+    <li><code>prefers-reduced-motion</code> stops looping motion; transitions stay gentle.</li>
   </ul>
 
   <h3>Behaviour</h3>
@@ -251,8 +289,8 @@ aster.addEventListener('aster-emote', e =&gt; console.log(e.detail.emote));</cod
   <h3>Frameworks</h3>
   <p>It's a standard custom element, so it works as-is.</p>
 <pre><code>// React 19+
-import 'aster-mascot';
-&lt;aster-mascot emote={busy ? 'working' : 'idle'} size="40" /&gt;</code></pre>
+import { emoteFor } from 'aster-mascot';
+&lt;aster-mascot emote={emoteFor(agentState)} size="40" announce /&gt;</code></pre>
 <pre><code>&lt;!-- Vue: compilerOptions.isCustomElement = tag =&gt; tag === 'aster-mascot' --&gt;
 &lt;aster-mascot :emote="state" size="40" /&gt;</code></pre>
 
@@ -263,7 +301,7 @@ import 'aster-mascot';
 const fav = animateFavicon({ emote: 'working' });
 
 // later
-fav.play('success');
+fav.play('success'); // no-op if already playing
 fav.set({ background: '#111', fps: 15 });
 fav.stop(); // restores the page's original favicon</code></pre>
   <div class="table-wrap">
@@ -282,6 +320,7 @@ fav.stop(); // restores the page's original favicon</code></pre>
   </table>
   </div>
   <p>Runs on a timer, not <code>requestAnimationFrame</code>, so it keeps going in background tabs. Browsers slow background timers to about once a second, so motion there is choppier by design. Identical frames are skipped, and it honours <code>prefers-reduced-motion</code>.</p>
+  <p><code>pauseWhenHidden</code> is off by default because the favicon's job is to show agent state while the user is in another tab. That keeps a timer running there, which costs a little battery; turn it on if the icon only needs to animate while the page is visible.</p>
 
   <h3>Engine only</h3>
   <p>Render Aster anywhere — canvas, React Native, WebGL — with the DOM-free core.</p>
@@ -314,8 +353,9 @@ const label = document.getElementById('label');
 const chips = document.getElementById('chips');
 
 function play(name) {
-  document.querySelectorAll('aster-mascot.sync').forEach(el => el.play(name));
-  fav.play(name);
+  // clicking the same chip again replays it
+  document.querySelectorAll('aster-mascot.sync').forEach(el => el.play(name, { restart: true }));
+  fav.play(name, { restart: true });
   label.textContent = name;
   chips.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.emote === name));
 }

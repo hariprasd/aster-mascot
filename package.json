@@ -1,6 +1,6 @@
 {
   "name": "aster-mascot",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Aster — a three-stroke agent mascot with smooth, spring-driven emotes. Zero dependencies.",
   "type": "module",
   "main": "./src/index.js",

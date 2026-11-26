@@ -362,6 +362,49 @@ export const EMOTES = {
 /** Names of all built-in emotes. */
 export const EMOTE_NAMES = Object.keys(EMOTES);
 
+/** Short human wording for each emote, used for screen-reader announcements. */
+export const EMOTE_LABELS = {
+  idle: 'idle', happy: 'happy', wave: 'waving', thinking: 'thinking',
+  working: 'working', listening: 'listening', speaking: 'speaking',
+  yes: 'agreeing', no: 'disagreeing', surprised: 'surprised', sad: 'sad',
+  sleep: 'asleep', success: 'done', error: 'error', celebrate: 'celebrating',
+};
+
+/**
+ * Suggested emote for each common agent state. Use with emoteFor(), or copy
+ * and edit to suit your agent.
+ */
+export const AGENT_STATES = {
+  idle: 'idle',           // nothing happening
+  greeting: 'wave',       // session start, first message
+  listening: 'listening', // user is typing / speaking
+  thinking: 'thinking',   // model is reasoning, before output
+  tool: 'working',        // running a tool call
+  working: 'working',     // long task in progress
+  streaming: 'speaking',  // writing a reply
+  waiting: 'listening',   // blocked on the user: approval, question, input
+  approved: 'yes',
+  denied: 'no',
+  interrupted: 'surprised',
+  done: 'success',        // task finished
+  error: 'error',         // task failed
+  cancelled: 'sad',
+  offline: 'sleep',       // disconnected, rate-limited, idle timeout
+};
+
+/**
+ * Map an agent state (or an emote name) to an emote.
+ * Unknown states fall back to `fallback` (default "idle").
+ * @param {string} state
+ * @param {Record<string,string>} [map=AGENT_STATES]
+ * @param {string} [fallback='idle']
+ */
+export function emoteFor(state, map = AGENT_STATES, fallback = 'idle') {
+  if (map[state] && EMOTES[map[state]]) return map[state];
+  if (EMOTES[state]) return state;
+  return fallback;
+}
+
 function springState(p) {
   return {
     st: p.st.map(o => Object.fromEntries(STROKE_KEYS.map(k => [k, { v: o[k], dv: 0 }]))),
@@ -445,11 +488,17 @@ export function createAster(opts = {}) {
   }
 
   return {
-    /** Switch emote. Restarts it if it is already playing. */
-    play(name) {
+    /**
+     * Switch emote. Calling it with the emote already playing does nothing,
+     * so it is safe to call on every agent event; pass { restart: true } to
+     * replay it from the start. Returns true if the emote changed or restarted.
+     */
+    play(name, { restart = false } = {}) {
       if (!EMOTES[name]) throw new Error(`aster: unknown emote "${name}"`);
+      if (name === emote && !restart) return false;
       emote = name;
       local = 0;
+      return true;
     },
     get emote() { return emote; },
     get speed() { return speed; },
