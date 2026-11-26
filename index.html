@@ -135,7 +135,13 @@
   }
   .tile:hover { border-color: var(--muted); }
   .docs ul { color: var(--soft); padding-left: 20px; margin: 0 0 16px; }
-  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 40px; }
+  footer {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    color: var(--muted); font-size: 12px; padding: 0 16px 40px;
+  }
+  footer a { color: var(--soft); text-decoration: none; border-bottom: 1px solid var(--line); }
+  footer a:hover { color: var(--ink); border-color: currentColor; }
+  footer aster-mascot { vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -293,7 +299,7 @@ function frame(dt) {
   <p>MIT.</p>
 </main>
 
-<footer>Aster · MIT</footer>
+<footer>Aster · MIT · with <aster-mascot size="16" emote="idle" class="sync"></aster-mascot> by <a href="https://hariprasd.me/fyi" target="_blank" rel="noopener noreferrer">Hariprasad</a></footer>
 
 <script type="module">
 import { EMOTE_NAMES, animateFavicon } from './src/index.js';
