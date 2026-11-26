@@ -42,6 +42,45 @@ export declare const VIEWBOX: string;
 /** Base stroke width in VIEWBOX units. */
 export declare const STROKE: number;
 
+export interface FaviconOptions {
+  /** Starting emote. Default "idle". */
+  emote?: EmoteName;
+  /** Frames per second pushed to the tab, 1–30. Default 12. */
+  fps?: number;
+  /** Canvas size in px. Default 64. */
+  size?: number;
+  /** Stroke color. "auto" (default) follows light/dark mode, or contrasts with `background`. */
+  color?: string;
+  /** Optional fill behind Aster, e.g. "#fff". Default none (transparent). */
+  background?: string | null;
+  /** Background corner radius as a fraction of size, 0–0.5. Default 0.22. */
+  radius?: number;
+  /** Inset around Aster as a fraction of size, 0–0.3. Default 0.02. */
+  padding?: number;
+  /** Round stroke ends. Default true. */
+  rounded?: boolean;
+  /** Time multiplier. Default 1. */
+  speed?: number;
+  /** Stop drawing while the tab is hidden. Default false. */
+  pauseWhenHidden?: boolean;
+}
+
+export interface FaviconController {
+  /** Switch emote. Restarts it if it is already playing. */
+  play(name: EmoteName): void;
+  /** Change options on the fly. */
+  set(opts: FaviconOptions): void;
+  /** Resume after stop(). */
+  start(): void;
+  /** Stop and restore the page's original favicon. */
+  stop(): void;
+  readonly emote: EmoteName;
+  readonly running: boolean;
+}
+
+/** Animate Aster in the page's favicon. */
+export declare function animateFavicon(opts?: FaviconOptions): FaviconController;
+
 export declare class AsterMascot extends HTMLElement {
   play(name: EmoteName): void;
   emote: EmoteName;

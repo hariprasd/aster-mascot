@@ -5,6 +5,7 @@
  */
 export { createAster, EMOTES, EMOTE_NAMES, VIEWBOX, STROKE } from './core.js';
 export { AsterMascot, define } from './element.js';
+export { animateFavicon } from './favicon.js';
 import { define } from './element.js';
 
 define();

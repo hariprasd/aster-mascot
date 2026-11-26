@@ -250,6 +250,33 @@ import 'aster-mascot';
 <pre><code>&lt;!-- Vue: compilerOptions.isCustomElement = tag =&gt; tag === 'aster-mascot' --&gt;
 &lt;aster-mascot :emote="state" size="40" /&gt;</code></pre>
 
+  <h3>Animated favicon</h3>
+  <p>Put Aster in the browser tab. Handy for showing an agent's state while the user is in another tab — this page's own tab icon follows the hero.</p>
+<pre><code>import { animateFavicon } from 'aster-mascot/favicon';
+
+const fav = animateFavicon({ emote: 'working' });
+
+// later
+fav.play('success');
+fav.set({ background: '#111', fps: 15 });
+fav.stop(); // restores the page's original favicon</code></pre>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Option</th><th>Default</th><th>Notes</th></tr>
+    <tr><td><code>emote</code></td><td><code>idle</code></td><td>Starting emote.</td></tr>
+    <tr><td><code>fps</code></td><td><code>12</code></td><td>Frames pushed to the tab, 1–30.</td></tr>
+    <tr><td><code>size</code></td><td><code>64</code></td><td>Canvas size in px.</td></tr>
+    <tr><td><code>color</code></td><td><code>auto</code></td><td>Follows light/dark mode, or contrasts with <code>background</code>.</td></tr>
+    <tr><td><code>background</code></td><td>none</td><td>Fill behind Aster, e.g. <code>#fff</code>. Rounded square.</td></tr>
+    <tr><td><code>radius</code></td><td><code>0.22</code></td><td>Background corner radius, fraction of size.</td></tr>
+    <tr><td><code>padding</code></td><td><code>0.02</code></td><td>Inset around Aster, fraction of size.</td></tr>
+    <tr><td><code>rounded</code></td><td>on</td><td>Round stroke ends.</td></tr>
+    <tr><td><code>speed</code></td><td><code>1</code></td><td>Time multiplier.</td></tr>
+    <tr><td><code>pauseWhenHidden</code></td><td>off</td><td>Stop drawing while the tab is hidden.</td></tr>
+  </table>
+  </div>
+  <p>Runs on a timer, not <code>requestAnimationFrame</code>, so it keeps going in background tabs. Browsers slow background timers to about once a second, so motion there is choppier by design. Identical frames are skipped, and it honours <code>prefers-reduced-motion</code>.</p>
+
   <h3>Engine only</h3>
   <p>Render Aster anywhere — canvas, React Native, WebGL — with the DOM-free core.</p>
 <pre><code>import { createAster, VIEWBOX } from 'aster-mascot/core';
@@ -269,7 +296,10 @@ function frame(dt) {
 <footer>Aster · MIT</footer>
 
 <script type="module">
-import { EMOTE_NAMES } from './src/index.js';
+import { EMOTE_NAMES, animateFavicon } from './src/index.js';
+
+// the tab's favicon mirrors the hero
+const fav = animateFavicon({ emote: 'idle' });
 
 const KEYS = '123456789qwertyu';
 const synced = () => document.querySelectorAll('aster-mascot');
@@ -279,6 +309,7 @@ const chips = document.getElementById('chips');
 
 function play(name) {
   document.querySelectorAll('aster-mascot.sync').forEach(el => el.play(name));
+  fav.play(name);
   label.textContent = name;
   chips.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.emote === name));
 }
@@ -303,10 +334,14 @@ EMOTE_NAMES.forEach(name => {
 
 // settings — apply to every Aster on the page
 const rounded = document.getElementById('rounded');
-rounded.onchange = () => synced().forEach(el => { el.rounded = rounded.checked; });
+rounded.onchange = () => {
+  synced().forEach(el => { el.rounded = rounded.checked; });
+  fav.set({ rounded: rounded.checked });
+};
 
 document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
   synced().forEach(el => { el.speed = b.dataset.speed; });
+  fav.set({ speed: +b.dataset.speed });
   document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
 });
 

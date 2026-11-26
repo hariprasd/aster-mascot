@@ -72,6 +72,36 @@ import 'aster-mascot';
 <aster-mascot :emote="state" size="40" />
 ```
 
+## Animated favicon
+
+Put Aster in the browser tab, to show an agent's state while the user is elsewhere.
+
+```js
+import { animateFavicon } from 'aster-mascot/favicon';
+
+const fav = animateFavicon({ emote: 'working' });
+fav.play('success');
+fav.set({ background: '#111', fps: 15 });
+fav.stop(); // restores the page's original favicon
+```
+
+| Option            | Default | Notes                                                  |
+|-------------------|---------|--------------------------------------------------------|
+| `emote`           | `idle`  | starting emote                                         |
+| `fps`             | `12`    | frames pushed to the tab, 1–30                         |
+| `size`            | `64`    | canvas size in px                                      |
+| `color`           | `auto`  | follows light/dark mode, or contrasts with `background` |
+| `background`      | none    | fill behind Aster (rounded square)                     |
+| `radius`          | `0.22`  | background corner radius, fraction of size            |
+| `padding`         | `0.02`  | inset around Aster, fraction of size                   |
+| `rounded`         | on      | round stroke ends                                      |
+| `speed`           | `1`     | time multiplier                                        |
+| `pauseWhenHidden` | off     | stop drawing while the tab is hidden                   |
+
+Runs on a timer so it keeps going in background tabs (browsers slow those
+timers to about once a second). Skips identical frames and honours
+`prefers-reduced-motion`.
+
 ## Engine only
 
 Render Aster anywhere — canvas, React Native (`react-native-svg`), WebGL —

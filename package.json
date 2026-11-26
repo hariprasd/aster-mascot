@@ -1,6 +1,6 @@
 {
   "name": "aster-mascot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Aster — a three-stroke agent mascot with smooth, spring-driven emotes. Zero dependencies.",
   "type": "module",
   "main": "./src/index.js",
@@ -18,6 +18,10 @@
     "./element": {
       "types": "./index.d.ts",
       "default": "./src/element.js"
+    },
+    "./favicon": {
+      "types": "./index.d.ts",
+      "default": "./src/favicon.js"
     }
   },
   "files": [
@@ -36,7 +40,8 @@
     "web-component",
     "custom-element",
     "agent",
-    "spring"
+    "spring",
+    "favicon"
   ],
   "license": "MIT"
 }
