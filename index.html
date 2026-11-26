@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aster</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --ink: #111; --muted: #8a877f; --soft: #5b5952;
+    --chip: #fff; --line: #e4e1da; --on: #111; --on-ink: #f6f5f2;
+    --code-bg: #eeece6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121212; --ink: #f2f0ea; --muted: #77746d; --soft: #a9a69e;
+      --chip: #1c1c1c; --line: #2c2c2c; --on: #f2f0ea; --on-ink: #121212;
+      --code-bg: #1a1a1a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121212; --ink: #f2f0ea; --muted: #77746d; --soft: #a9a69e;
+    --chip: #1c1c1c; --line: #2c2c2c; --on: #f2f0ea; --on-ink: #121212;
+    --code-bg: #1a1a1a;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 15px/1.6 ui-sans-serif, -apple-system, "SF Pro Text", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button {
+    appearance: none; border: 1px solid var(--line); background: var(--chip);
+    color: var(--ink); font: inherit; font-size: 13px; line-height: 1.4; padding: 7px 14px;
+    border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, border-color .2s;
+  }
+  button:hover { border-color: var(--muted); }
+  button.on { background: var(--on); color: var(--on-ink); border-color: var(--on); }
+  kbd { font: inherit; font-size: 11px; opacity: .45; margin-left: 6px; }
+
+  /* ---------- header: no background, sits on the hero ---------- */
+  header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 20px 24px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -0.01em; }
+  .settings { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .link {
+    color: var(--soft); text-decoration: none; padding: 8px 10px; border-radius: 999px;
+    transition: color .2s;
+  }
+  .link:hover { color: var(--ink); }
+  .icon {
+    width: 36px; height: 36px; padding: 0; display: grid; place-items: center;
+    background: none; border: 1px solid transparent; color: var(--soft);
+  }
+  .icon:hover, .menu:hover .icon, .menu:focus-within .icon { color: var(--ink); border-color: var(--line); }
+
+  /* settings popover — opens on hover or keyboard focus */
+  .menu { position: relative; }
+  .panel {
+    position: absolute; right: 0; top: 100%; margin-top: 8px; width: 232px;
+    background: var(--chip); border: 1px solid var(--line); border-radius: 14px;
+    padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.12);
+    opacity: 0; visibility: hidden; transform: translateY(-4px) scale(.98); transform-origin: top right;
+    transition: opacity .18s ease, transform .22s cubic-bezier(.2,.9,.3,1.2), visibility 0s linear .18s;
+  }
+  .panel::before { /* hover bridge across the gap */
+    content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px;
+  }
+  .menu:hover .panel, .menu:focus-within .panel {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity .18s ease, transform .22s cubic-bezier(.2,.9,.3,1.2), visibility 0s;
+  }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 9px 10px; border-radius: 9px; color: var(--ink);
+  }
+  .row:hover { background: var(--code-bg); }
+  .seg { display: inline-flex; gap: 2px; background: var(--code-bg); border-radius: 999px; padding: 2px; }
+  .seg button { border: none; background: none; padding: 3px 9px; font-size: 12px; color: var(--soft); }
+  .seg button.on { background: var(--on); color: var(--on-ink); }
+  .row { position: relative; }
+  .switch { display: flex; cursor: pointer; user-select: none; }
+  .switch > span:first-child { flex: 1; }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .track {
+    width: 34px; height: 20px; border-radius: 999px; background: var(--line);
+    position: relative; transition: background .2s;
+  }
+  .track::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--chip); box-shadow: 0 1px 2px rgba(0,0,0,.2);
+    transition: transform .25s cubic-bezier(.3,1.4,.5,1);
+  }
+  .switch input:checked + .track { background: var(--on); }
+  .switch input:checked + .track::after { transform: translateX(14px); background: var(--on-ink); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--muted); outline-offset: 2px; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative; min-height: 100vh; min-height: 100svh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 28px; padding: 96px 16px 40px;
+  }
+  #hero { --aster-size: min(46vh, 76vw, 420px); }
+  .label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); height: 16px; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 760px; }
+  .scroll { position: absolute; bottom: 20px; font-size: 12px; color: var(--muted); text-decoration: none; letter-spacing: .08em; }
+  .scroll:hover { color: var(--ink); }
+
+  /* ---------- docs ---------- */
+  .docs { max-width: 760px; margin: 0 auto; padding: 72px 16px 120px; border-top: 1px solid var(--line); }
+  .docs h2 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 8px; }
+  .docs h3 { font-size: 17px; margin: 48px 0 10px; }
+  .docs p { color: var(--soft); margin: 0 0 14px; }
+  .docs code { font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+  .docs p code, .docs td code, .docs li code { background: var(--code-bg); padding: 1px 6px; border-radius: 5px; color: var(--ink); }
+  pre {
+    background: var(--code-bg); border-radius: 12px; padding: 16px 18px; overflow-x: auto;
+    margin: 0 0 16px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  td:last-child { color: var(--soft); }
+  .table-wrap { overflow-x: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .tile {
+    border: 1px solid var(--line); border-radius: 14px; padding: 16px 8px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--soft); background: none; cursor: pointer;
+  }
+  .tile:hover { border-color: var(--muted); }
+  .docs ul { color: var(--soft); padding-left: 20px; margin: 0 0 16px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 40px; }
+</style>
+</head>
+<body>
+
+<section class="hero" id="top">
+  <header>
+    <div class="brand"><aster-mascot size="22" emote="idle" class="sync"></aster-mascot>Aster</div>
+    <nav class="settings">
+      <a class="link" href="#docs">Docs</a>
+
+      <div class="menu">
+        <button class="icon" id="settings-btn" aria-label="Settings" aria-haspopup="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8"/>
+            <circle cx="16" cy="7" r="2"/>
+            <circle cx="10" cy="17" r="2"/>
+          </svg>
+        </button>
+        <div class="panel" role="menu">
+          <label class="switch row">
+            <span>Rounded <kbd>o</kbd></span>
+            <input type="checkbox" id="rounded" checked>
+            <span class="track"></span>
+          </label>
+          <div class="row">
+            <span>Speed</span>
+            <span class="seg" id="speed">
+              <button data-speed="0.5">0.5×</button>
+              <button class="on" data-speed="1">1×</button>
+              <button data-speed="2">2×</button>
+            </span>
+          </div>
+          <label class="switch row">
+            <span>Demo loop</span>
+            <input type="checkbox" id="demo">
+            <span class="track"></span>
+          </label>
+        </div>
+      </div>
+
+      <button class="icon" id="theme" aria-label="Toggle theme">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>
+        </svg>
+      </button>
+    </nav>
+  </header>
+
+  <aster-mascot id="hero" emote="idle" class="sync"></aster-mascot>
+  <div class="label" id="label">idle</div>
+  <div class="chips" id="chips"></div>
+  <a class="scroll" href="#docs">DOCS ↓</a>
+</section>
+
+<main class="docs" id="docs">
+  <h2>Docs</h2>
+  <p>Aster is a three-stroke agent mascot. One custom element, zero dependencies, MIT licensed. Every emote is driven by springs, so switching never cuts — each stroke glides from wherever it is to the next pose.</p>
+
+  <h3>Install</h3>
+<pre><code>npm install aster-mascot</code></pre>
+  <p>Or straight from a CDN, no build step:</p>
+<pre><code>&lt;script type="module" src="https://cdn.jsdelivr.net/npm/aster-mascot"&gt;&lt;/script&gt;</code></pre>
+
+  <h3>Use</h3>
+<pre><code>&lt;aster-mascot emote="thinking" size="64"&gt;&lt;/aster-mascot&gt;
+&lt;aster-mascot emote="happy" size="48" rounded="false" color="#e4572e"&gt;&lt;/aster-mascot&gt;</code></pre>
+<pre><code>import 'aster-mascot';
+
+const aster = document.querySelector('aster-mascot');
+aster.play('success');
+aster.addEventListener('aster-emote', e =&gt; console.log(e.detail.emote));</code></pre>
+
+  <h3>Attributes</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Attribute</th><th>Default</th><th>Notes</th></tr>
+    <tr><td><code>emote</code></td><td><code>idle</code></td><td>Any emote below.</td></tr>
+    <tr><td><code>size</code></td><td><code>64px</code></td><td>Number (px) or any CSS length. Or set <code>--aster-size</code>.</td></tr>
+    <tr><td><code>color</code></td><td><code>currentColor</code></td><td>Any CSS color. Or set <code>--aster-color</code>.</td></tr>
+    <tr><td><code>speed</code></td><td><code>1</code></td><td>Time multiplier.</td></tr>
+    <tr><td><code>rounded</code></td><td>on</td><td>Round stroke ends. <code>rounded="false"</code> for flat ends, like the original art.</td></tr>
+    <tr><td><code>paused</code></td><td>off</td><td>Freeze the animation.</td></tr>
+    <tr><td><code>label</code></td><td><code>Aster</code></td><td>Accessible name.</td></tr>
+  </table>
+  </div>
+
+  <h3>Emotes</h3>
+  <p>Click a tile to play it in the hero.</p>
+  <div class="grid" id="grid"></div>
+
+  <h3>Methods and events</h3>
+  <ul>
+    <li><code>el.play(name)</code> — switch emote; restarts it if it's already playing.</li>
+    <li><code>el.emote</code>, <code>el.speed</code>, <code>el.rounded</code>, <code>el.paused</code> — read or set.</li>
+    <li><code>aster-emote</code> event — fires on every change, with <code>detail.emote</code>.</li>
+  </ul>
+
+  <h3>Behaviour</h3>
+  <ul>
+    <li>Honours <code>prefers-reduced-motion</code>: looping motion stops, transitions stay.</li>
+    <li>Pauses itself while off-screen.</li>
+    <li>All instances share one <code>requestAnimationFrame</code> loop.</li>
+    <li>Safe to import during server-side rendering.</li>
+  </ul>
+
+  <h3>Frameworks</h3>
+  <p>It's a standard custom element, so it works as-is.</p>
+<pre><code>// React 19+
+import 'aster-mascot';
+&lt;aster-mascot emote={busy ? 'working' : 'idle'} size="40" /&gt;</code></pre>
+<pre><code>&lt;!-- Vue: compilerOptions.isCustomElement = tag =&gt; tag === 'aster-mascot' --&gt;
+&lt;aster-mascot :emote="state" size="40" /&gt;</code></pre>
+
+  <h3>Engine only</h3>
+  <p>Render Aster anywhere — canvas, React Native, WebGL — with the DOM-free core.</p>
+<pre><code>import { createAster, VIEWBOX } from 'aster-mascot/core';
+
+const aster = createAster({ emote: 'idle' }); // rounded by default
+function frame(dt) {
+  aster.update(dt); // seconds
+  for (const { d, width } of aster.paths()) {
+    // draw path d, stroke width `width`, cap aster.linecap, in VIEWBOX space
+  }
+}</code></pre>
+
+  <h3>License</h3>
+  <p>MIT.</p>
+</main>
+
+<footer>Aster · MIT</footer>
+
+<script type="module">
+import { EMOTE_NAMES } from './src/index.js';
+
+const KEYS = '123456789qwertyu';
+const synced = () => document.querySelectorAll('aster-mascot');
+const hero = document.getElementById('hero');
+const label = document.getElementById('label');
+const chips = document.getElementById('chips');
+
+function play(name) {
+  document.querySelectorAll('aster-mascot.sync').forEach(el => el.play(name));
+  label.textContent = name;
+  chips.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.emote === name));
+}
+
+EMOTE_NAMES.forEach((name, i) => {
+  const b = document.createElement('button');
+  b.dataset.emote = name;
+  b.innerHTML = `${name}<kbd>${KEYS[i]}</kbd>`;
+  b.onclick = () => { stopDemo(); play(name); };
+  chips.appendChild(b);
+});
+
+// docs: one live tile per emote
+const grid = document.getElementById('grid');
+EMOTE_NAMES.forEach(name => {
+  const t = document.createElement('button');
+  t.className = 'tile';
+  t.innerHTML = `<aster-mascot size="44" emote="${name}"></aster-mascot><span>${name}</span>`;
+  t.onclick = () => { stopDemo(); play(name); document.getElementById('top').scrollIntoView(); };
+  grid.appendChild(t);
+});
+
+// settings — apply to every Aster on the page
+const rounded = document.getElementById('rounded');
+rounded.onchange = () => synced().forEach(el => { el.rounded = rounded.checked; });
+
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
+  synced().forEach(el => { el.speed = b.dataset.speed; });
+  document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+});
+
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'o') { rounded.checked = !rounded.checked; rounded.onchange(); return; }
+  const i = KEYS.indexOf(k);
+  if (i >= 0 && i < EMOTE_NAMES.length) { stopDemo(); play(EMOTE_NAMES[i]); }
+});
+
+let demoTimer = null;
+const demo = document.getElementById('demo');
+function stopDemo() { clearInterval(demoTimer); demoTimer = null; demo.checked = false; }
+demo.onchange = () => {
+  if (!demo.checked) return stopDemo();
+  let i = EMOTE_NAMES.indexOf(hero.emote);
+  const next = () => play(EMOTE_NAMES[i = (i + 1) % EMOTE_NAMES.length]);
+  next();
+  demoTimer = setInterval(next, 3200);
+};
+
+document.getElementById('theme').onclick = () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme
+    ? root.dataset.theme === 'dark'
+    : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+};
+
+play('idle');
+</script>
+</body>
+</html>
