@@ -142,6 +142,85 @@
   footer a { color: var(--soft); text-decoration: none; border-bottom: 1px solid var(--line); }
   footer a:hover { color: var(--ink); border-color: currentColor; }
   footer aster-mascot { vertical-align: middle; }
+
+  /* ---------- try it: simulated agent ---------- */
+  .try { max-width: 1040px; margin: 0 auto; padding: 72px 16px 88px; border-top: 1px solid var(--line); }
+  .try h2 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 8px; }
+  .try > p { color: var(--soft); margin: 0 0 28px; max-width: 640px; }
+  .try-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .try-grid { grid-template-columns: 1fr; } }
+
+  .chat {
+    border: 1px solid var(--line); border-radius: 20px; background: var(--chip);
+    display: flex; flex-direction: column; height: min(640px, 80svh); overflow: hidden;
+  }
+  .chat-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .chat-head b { display: block; font-weight: 600; font-size: 14px; line-height: 1.3; }
+  .chat-head small { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; line-height: 1.3; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #3fb950; transition: background .3s; }
+  .dot.busy { background: #d4a72c; }
+  .dot.wait { background: #4c8dff; }
+  .dot.err { background: #e5534b; }
+  .dot.off { background: var(--muted); }
+
+  .log { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
+  .msg { max-width: 86%; font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; }
+  .msg p { margin: 0 0 8px; }
+  .msg p:last-child { margin: 0; }
+  .msg code { font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }
+  .msg.user { align-self: flex-end; background: var(--on); color: var(--on-ink); padding: 9px 14px; border-radius: 18px 18px 4px 18px; }
+  .msg.user code { background: rgba(127,127,127,.25); }
+  .msg.agent { align-self: flex-start; }
+  .msg.note { align-self: center; font-size: 12px; color: var(--muted); }
+  .caret {
+    display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px;
+    background: currentColor; opacity: .45; border-radius: 1px; animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .tool {
+    align-self: flex-start; display: flex; align-items: center; gap: 10px; max-width: 100%;
+    border: 1px solid var(--line); border-radius: 12px; padding: 7px 12px; font-size: 13px; color: var(--soft);
+  }
+  .tool .ic { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+  .tool code { font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); flex: none; }
+  .tool .args { font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tool .res { margin-left: auto; padding-left: 6px; font-size: 12px; white-space: nowrap; }
+  .tool.fail .res { color: #e5534b; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .choices button:disabled { cursor: default; opacity: .55; }
+  .choices button.on:disabled { opacity: 1; }
+
+  .sugg { display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px 0; scrollbar-width: none; }
+  .sugg::-webkit-scrollbar { display: none; }
+  .sugg button { white-space: nowrap; font-size: 12.5px; padding: 6px 12px; flex: none; }
+  .composer { display: flex; gap: 8px; padding: 10px 12px 12px; }
+  .composer input {
+    flex: 1; min-width: 0; font: inherit; font-size: 14.5px; color: var(--ink);
+    background: var(--code-bg); border: 1px solid transparent; border-radius: 999px; padding: 9px 16px; outline: none;
+    transition: border-color .2s;
+  }
+  .composer input::placeholder { color: var(--muted); }
+  .composer input:focus { border-color: var(--muted); }
+  .send { width: 40px; height: 40px; padding: 0; flex: none; display: grid; place-items: center; background: var(--on); color: var(--on-ink); border-color: var(--on); }
+  .send:hover { border-color: var(--on); opacity: .88; }
+
+  .hood { border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .hood h3 { margin: 0; font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .stage { display: grid; place-items: center; padding: 6px 0 2px; }
+  #hood-aster { --aster-size: 132px; }
+  .kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; overflow-wrap: anywhere; }
+  .kv code, .hood pre code { font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+  .hood pre { margin: 0; padding: 10px 12px; border-radius: 10px; }
+  .events { list-style: none; margin: 0; padding: 0; font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--soft); }
+  .events li { display: flex; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); animation: rise .35s ease; }
+  .events time { color: var(--muted); }
+  .events .em { margin-left: auto; color: var(--ink); }
+  @keyframes rise { from { opacity: 0; transform: translateY(-4px); } }
+  .hood .switch { padding: 0; font-size: 13px; gap: 12px; }
+  .hood .switch:hover { background: none; }
+  @media (prefers-reduced-motion: reduce) { .events li, .caret { animation: none; } }
 </style>
 </head>
 <body>
@@ -150,6 +229,7 @@
   <header>
     <div class="brand"><aster-mascot size="22" emote="idle" class="sync"></aster-mascot>Aster</div>
     <nav class="settings">
+      <a class="link" href="#try">Try it</a>
       <a class="link" href="#docs">Docs</a>
 
       <div class="menu">
@@ -194,7 +274,50 @@
   <aster-mascot id="hero" emote="idle" class="sync"></aster-mascot>
   <div class="label" id="label">idle</div>
   <div class="chips" id="chips"></div>
-  <a class="scroll" href="#docs">DOCS ↓</a>
+  <a class="scroll" href="#try">TRY IT ↓</a>
+</section>
+
+<section class="try" id="try">
+  <h2>Try it</h2>
+  <p>A scripted agent wired to Aster the way a real one would be. Every state it goes through — listening, thinking, running a tool, streaming, waiting on you — is passed to <code>emoteFor()</code>. Type, pick a suggestion, approve or cancel, or hit stop mid-reply.</p>
+
+  <div class="try-grid">
+    <div class="chat" id="chat">
+      <div class="chat-head">
+        <aster-mascot id="chat-aster" size="34" emote="idle" announce></aster-mascot>
+        <div>
+          <b>Aster</b>
+          <small><span class="dot" id="chat-dot"></span><span id="chat-status">Online</span></small>
+        </div>
+      </div>
+      <div class="log" id="chat-log" aria-live="off"></div>
+      <div class="sugg" id="chat-sugg" aria-label="Suggestions"></div>
+      <form class="composer" id="chat-form" autocomplete="off">
+        <input id="chat-input" placeholder="Message Aster" aria-label="Message Aster" maxlength="300">
+        <button class="send" id="chat-send" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </form>
+    </div>
+
+    <aside class="hood" aria-label="Under the hood">
+      <h3>Under the hood</h3>
+      <div class="stage"><aster-mascot id="hood-aster" emote="idle"></aster-mascot></div>
+      <dl class="kv">
+        <dt>Agent state</dt><dd><code id="hood-state">idle</code></dd>
+        <dt>Emote</dt><dd><code id="hood-emote">idle</code></dd>
+        <dt>Screen readers</dt><dd id="hood-aria">“Aster, idle”</dd>
+        <dt>play() calls</dt><dd id="hood-calls">0 calls · 0 changes</dd>
+      </dl>
+      <pre><code id="hood-code">aster.play(emoteFor('idle'))</code></pre>
+      <label class="switch row">
+        <span>Tab icon follows the agent</span>
+        <input type="checkbox" id="fav-follow" checked>
+        <span class="track"></span>
+      </label>
+      <ol class="events" id="hood-events" aria-label="State changes"></ol>
+    </aside>
+  </div>
 </section>
 
 <main class="docs" id="docs">
@@ -342,6 +465,7 @@ function frame(dt) {
 
 <script type="module">
 import { EMOTE_NAMES, animateFavicon } from './src/index.js';
+import { mountAgent } from './demo/agent.js';
 
 // the tab's favicon mirrors the hero
 const fav = animateFavicon({ emote: 'idle' });
@@ -393,6 +517,7 @@ document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
 
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest?.('input, textarea, [contenteditable]')) return; // typing in the chat
   const k = e.key.toLowerCase();
   if (k === 'o') { rounded.checked = !rounded.checked; rounded.onchange(); return; }
   const i = KEYS.indexOf(k);
@@ -419,6 +544,7 @@ document.getElementById('theme').onclick = () => {
 };
 
 play('idle');
+mountAgent({ fav, roundedInput: rounded });
 </script>
 </body>
 </html>
